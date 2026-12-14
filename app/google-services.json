@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "475002417336",
+    "project_id": "gen-lang-client-0768197568",
+    "storage_bucket": "gen-lang-client-0768197568.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:475002417336:android:522e2a511a44288681044d",
+        "android_client_info": {
+          "package_name": "com.aistudio.gridpulse.gazole"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "475002417336-bjr5nqurtnjclueggc0cg0sp5eug1efd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyClMxImyrxF_GcWCDsCY7MIFSlRBiJBsFc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "475002417336-bjr5nqurtnjclueggc0cg0sp5eug1efd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
