@@ -1,0 +1,6 @@
+{
+  "name": "GridPulse",
+  "description": "Real-time 33/11 kV electric feeder power status monitor with Operator admin controls and read-only Viewer dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

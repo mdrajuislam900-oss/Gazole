@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "SubstationConfig": {
+      "title": "SubstationConfig",
+      "description": "Configuration for a 33/11 kV substation including its editable title and initialization flags.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this substation."
+        },
+        "substationName": {
+          "type": "string",
+          "description": "Editable substation display title (1 to 120 characters)."
+        },
+        "operatorId": {
+          "type": "string",
+          "description": "Legacy/default operator metadata identifier (2 to 40 characters)."
+        },
+        "operatorPinHash": {
+          "type": "string",
+          "description": "Hex-encoded SHA-256 hash of salt and credential (64 to 128 characters)."
+        },
+        "operatorPinSalt": {
+          "type": "string",
+          "description": "Hex-encoded random salt (16 to 64 characters)."
+        },
+        "initializedDefaults": {
+          "type": "boolean",
+          "description": "Whether initial sample feeders have already been created."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation and updates."
+        }
+      },
+      "required": [
+        "userId",
+        "substationName",
+        "operatorId",
+        "operatorPinHash",
+        "operatorPinSalt",
+        "initializedDefaults",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Feeder": {
+      "title": "Feeder",
+      "description": "An individual electrical feeder line with real-time ON/OFF power status, outage reason, and estimated restoration time.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this feeder."
+        },
+        "name": {
+          "type": "string",
+          "description": "Feeder display name (e.g., Babupur Feeder, Deotala Feeder, 1 to 80 characters)."
+        },
+        "code": {
+          "type": "string",
+          "description": "Feeder code or voltage label (e.g., 11 kV • F-01, 0 to 32 characters)."
+        },
+        "area": {
+          "type": "string",
+          "description": "Coverage area or locality served by this feeder (0 to 100 characters)."
+        },
+        "powerOn": {
+          "type": "boolean",
+          "description": "True when power is ON (available), false when power is OFF (shutdown/outage)."
+        },
+        "outageReason": {
+          "type": "string",
+          "description": "Optional reason when power is OFF (0 to 200 characters)."
+        },
+        "estimatedRestoration": {
+          "type": "string",
+          "description": "Optional estimated restoration time when power is OFF (0 to 80 characters)."
+        },
+        "displayOrder": {
+          "type": "integer",
+          "description": "Sort order index for displaying feeders (0 to 10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() whenever status or details change."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "code",
+        "area",
+        "powerOn",
+        "outageReason",
+        "estimatedRestoration",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ManagedUser": {
+      "title": "ManagedUser",
+      "description": "Admin-created Operator or Viewer login account persisted for strict role-based substation access.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this substation account list."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Human-readable label for the account (e.g., Substation Operator 1, 1 to 80 characters)."
+        },
+        "loginId": {
+          "type": "string",
+          "description": "Unique login ID used to sign in (2 to 40 characters)."
+        },
+        "password": {
+          "type": "string",
+          "description": "Account password managed by the Super Admin (4 to 64 characters)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["OPERATOR", "VIEWER"],
+          "description": "Assigned role granting either Operator feeder management or strict Viewer read-only access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation and updates."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "loginId",
+        "password",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/SubstationConfig"
+      },
+      "description": "Per-user substation metadata configuration (document ID: main)."
+    },
+    "/users/{userId}/feeders/{feederId}": {
+      "schema": {
+        "$ref": "#/entities/Feeder"
+      },
+      "description": "Per-user real-time electrical feeders monitored and managed in GridPulse."
+    },
+    "/users/{userId}/managed_users/{accountId}": {
+      "schema": {
+        "$ref": "#/entities/ManagedUser"
+      },
+      "description": "Admin-managed Operator and Viewer login credentials for strict RBAC access."
+    }
+  }
+}

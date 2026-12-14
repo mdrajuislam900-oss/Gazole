@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSubstationConfig(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.substationName is string && data.substationName.size() >= 1 && data.substationName.size() <= 120 &&
+             data.operatorId is string && data.operatorId.size() >= 2 && data.operatorId.size() <= 40 &&
+             data.operatorPinHash is string && data.operatorPinHash.size() >= 64 && data.operatorPinHash.size() <= 128 &&
+             data.operatorPinSalt is string && data.operatorPinSalt.size() >= 16 && data.operatorPinSalt.size() <= 64 &&
+             data.initializedDefaults is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFeeder(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.code is string && data.code.size() <= 32 &&
+             data.area is string && data.area.size() <= 100 &&
+             data.powerOn is bool &&
+             data.outageReason is string && data.outageReason.size() <= 200 &&
+             data.estimatedRestoration is string && data.estimatedRestoration.size() <= 80 &&
+             data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidManagedUser(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.loginId is string && data.loginId.size() >= 2 && data.loginId.size() <= 40 &&
+             data.loginId.matches('^[a-zA-Z0-9_.\\-]+$') &&
+             data.password is string && data.password.size() >= 4 && data.password.size() <= 64 &&
+             data.role is string && (data.role == 'OPERATOR' || data.role == 'VIEWER') &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/config/{configId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(configId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'substationName', 'operatorId', 'operatorPinHash',
+                         'operatorPinSalt', 'initializedDefaults', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'substationName', 'operatorId', 'operatorPinHash',
+                         'operatorPinSalt', 'initializedDefaults', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSubstationConfig(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(configId) &&
+                       isValidSubstationConfig(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Update Substation Name
+                         incoming().diff(existing()).affectedKeys().hasOnly(['substationName', 'updatedAt']) ||
+                         // Action 2: Update Operator ID and/or PIN hash+salt
+                         incoming().diff(existing()).affectedKeys().hasOnly(['operatorId', 'operatorPinHash', 'operatorPinSalt', 'updatedAt']) ||
+                         // Action 3: Mark defaults initialized
+                         incoming().diff(existing()).affectedKeys().hasOnly(['initializedDefaults', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(configId);
+    }
+
+    match /users/{userId}/feeders/{feederId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(feederId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(feederId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'code', 'area', 'powerOn',
+                         'outageReason', 'estimatedRestoration', 'displayOrder',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'code', 'area', 'powerOn',
+                         'outageReason', 'estimatedRestoration', 'displayOrder',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFeeder(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(feederId) &&
+                       isValidFeeder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Toggle live power ON/OFF status with optional outage reason & restoration ETA
+                         incoming().diff(existing()).affectedKeys().hasOnly(['powerOn', 'outageReason', 'estimatedRestoration', 'updatedAt']) ||
+                         // Action 2: Edit feeder metadata (name, code, area, displayOrder)
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'area', 'displayOrder', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(feederId);
+    }
+
+    match /users/{userId}/managed_users/{accountId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(accountId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(accountId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'loginId', 'password',
+                         'role', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'loginId', 'password',
+                         'role', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidManagedUser(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(accountId) &&
+                       isValidManagedUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().loginId == existing().loginId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'password', 'role', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(accountId);
+    }
+  }
+}
