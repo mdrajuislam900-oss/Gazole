@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,7 +60,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,9 +79,11 @@ import com.example.data.ManagedUserRole
 import com.example.data.SubstationConfig
 import com.example.data.SubstationConstraints
 import com.example.data.UiState
+import com.example.data.VoltageLevelFilter
 import com.example.ui.components.AddEditFeederDialog
 import com.example.ui.components.AdminUserManagementSection
 import com.example.ui.components.CreateEditUserDialog
+import com.example.ui.components.DailyReportDialog
 import com.example.ui.components.DeleteFeederConfirmDialog
 import com.example.ui.components.DeleteUserConfirmDialog
 import com.example.ui.components.OperatorFeederCard
@@ -96,6 +102,8 @@ fun AdminAndOperatorDashboardScreen(
     managedUsersState: UiState<List<ManagedUser>>,
     adminTab: AdminTab,
     selectedFilter: FeederFilter,
+    selectedVoltageFilter: VoltageLevelFilter,
+    selectedSubstationFilter: String?,
     searchQuery: String,
     isBusy: Boolean,
     isDarkTheme: Boolean,
@@ -103,15 +111,19 @@ fun AdminAndOperatorDashboardScreen(
     onToggleTheme: () -> Unit,
     onSelectAdminTab: (AdminTab) -> Unit,
     onFilterChange: (FeederFilter) -> Unit,
+    onVoltageFilterChange: (VoltageLevelFilter) -> Unit,
+    onSubstationFilterChange: (String?) -> Unit,
     onSearchChange: (String) -> Unit,
+    onClearAllFilters: () -> Unit,
     onToggleFeederPower: (Feeder, Boolean, String, String) -> Unit,
-    onAddFeeder: (String, String, String, Boolean, String, String, () -> Unit) -> Unit,
-    onUpdateFeederDetails: (Feeder, String, String, String, () -> Unit) -> Unit,
+    onAddFeeder: (String, String, String, String, Boolean, String, String, () -> Unit) -> Unit,
+    onUpdateFeederDetails: (Feeder, String, String, String, String, () -> Unit) -> Unit,
     onDeleteFeeder: (Feeder) -> Unit,
     onSaveSubstationName: (String, () -> Unit) -> Unit,
     onCreateManagedUser: (String, String, String, ManagedUserRole, (String) -> Unit, () -> Unit) -> Unit,
     onUpdateManagedUser: (ManagedUser, String, String, ManagedUserRole, (String) -> Unit, () -> Unit) -> Unit,
     onDeleteManagedUser: (ManagedUser) -> Unit,
+    onShowMessage: (String) -> Unit,
     onLogout: () -> Unit
 ) {
     val isAdmin = session.role == AccessRole.ADMIN
@@ -135,6 +147,7 @@ fun AdminAndOperatorDashboardScreen(
     var deletingFeeder by remember { mutableStateOf<Feeder?>(null) }
     var outageDialogFeeder by remember { mutableStateOf<Feeder?>(null) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showDailyReportDialog by remember { mutableStateOf(false) }
 
     // Admin User Management dialogs (strictly gated behind isAdmin)
     var showCreateUserDialog by remember { mutableStateOf(false) }
@@ -191,6 +204,7 @@ fun AdminAndOperatorDashboardScreen(
                     isRefreshing = false,
                     onToggleTheme = onToggleTheme,
                     onOpenSettings = { showSettingsDialog = true },
+                    onOpenDailyReport = { showDailyReportDialog = true },
                     onRefresh = null,
                     onLogout = onLogout,
                     extraContent = if (isAdmin) {
@@ -265,15 +279,22 @@ fun AdminAndOperatorDashboardScreen(
                 } else {
                     FeederDashboardBody(
                         feedersState = feedersState,
+                        fallbackSubstationName = substationName,
                         selectedFilter = selectedFilter,
+                        selectedVoltageFilter = selectedVoltageFilter,
+                        selectedSubstationFilter = selectedSubstationFilter,
                         searchQuery = searchQuery,
                         canEditFeeders = true,
                         onFilterChange = onFilterChange,
+                        onVoltageFilterChange = onVoltageFilterChange,
+                        onSubstationFilterChange = onSubstationFilterChange,
                         onSearchChange = onSearchChange,
+                        onClearAllFilters = onClearAllFilters,
                         onAddFirstFeeder = { showAddFeederDialog = true },
                         feederCard = { feeder ->
                             OperatorFeederCard(
                                 feeder = feeder,
+                                fallbackSubstationName = substationName,
                                 isBusy = isBusy,
                                 onRequestToggle = { newPowerOn ->
                                     if (newPowerOn) {
@@ -293,13 +314,22 @@ fun AdminAndOperatorDashboardScreen(
         }
     }
 
+    val existingSubstationNames = remember(feedersState, substationName) {
+        val fromFeeders = (feedersState as? UiState.Success)?.data.orEmpty()
+            .map { it.resolvedSubstation(substationName) }
+            .filter { it.isNotBlank() }
+        (listOf(substationName) + fromFeeders).distinct()
+    }
+
     // Feeder Dialogs
     if (showAddFeederDialog) {
         AddEditFeederDialog(
             existingFeeder = null,
+            defaultSubstationName = substationName,
+            existingSubstationNames = existingSubstationNames,
             onDismiss = { showAddFeederDialog = false },
-            onSave = { name, code, area, powerOn, reason, eta ->
-                onAddFeeder(name, code, area, powerOn, reason, eta) {
+            onSave = { name, code, area, feederSubstation, powerOn, reason, eta ->
+                onAddFeeder(name, code, area, feederSubstation, powerOn, reason, eta) {
                     showAddFeederDialog = false
                 }
             }
@@ -309,9 +339,11 @@ fun AdminAndOperatorDashboardScreen(
     editingFeeder?.let { feeder ->
         AddEditFeederDialog(
             existingFeeder = feeder,
+            defaultSubstationName = substationName,
+            existingSubstationNames = existingSubstationNames,
             onDismiss = { editingFeeder = null },
-            onSave = { name, code, area, _, _, _ ->
-                onUpdateFeederDetails(feeder, name, code, area) {
+            onSave = { name, code, area, feederSubstation, _, _, _ ->
+                onUpdateFeederDetails(feeder, name, code, area, feederSubstation) {
                     editingFeeder = null
                 }
             }
@@ -345,6 +377,17 @@ fun AdminAndOperatorDashboardScreen(
             config = config,
             onDismiss = { showSettingsDialog = false },
             onSaveSubstationName = onSaveSubstationName
+        )
+    }
+
+    if (showDailyReportDialog) {
+        val currentFeeders = (feedersState as? UiState.Success)?.data.orEmpty()
+        DailyReportDialog(
+            config = config,
+            feeders = currentFeeders,
+            session = session,
+            onDismiss = { showDailyReportDialog = false },
+            onReportExported = onShowMessage
         )
     }
 
@@ -393,6 +436,8 @@ fun ViewerDashboardScreen(
     config: SubstationConfig?,
     feedersState: UiState<List<Feeder>>,
     selectedFilter: FeederFilter,
+    selectedVoltageFilter: VoltageLevelFilter,
+    selectedSubstationFilter: String?,
     searchQuery: String,
     isRefreshing: Boolean,
     lastManualRefreshMillis: Long?,
@@ -400,7 +445,10 @@ fun ViewerDashboardScreen(
     snackbarHostState: SnackbarHostState,
     onToggleTheme: () -> Unit,
     onFilterChange: (FeederFilter) -> Unit,
+    onVoltageFilterChange: (VoltageLevelFilter) -> Unit,
+    onSubstationFilterChange: (String?) -> Unit,
     onSearchChange: (String) -> Unit,
+    onClearAllFilters: () -> Unit,
     onRefreshStatus: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -438,6 +486,7 @@ fun ViewerDashboardScreen(
                     isRefreshing = isRefreshing,
                     onToggleTheme = onToggleTheme,
                     onOpenSettings = null,
+                    onOpenDailyReport = null,
                     onRefresh = onRefreshStatus,
                     onLogout = onLogout,
                     extraContent = null
@@ -445,14 +494,23 @@ fun ViewerDashboardScreen(
 
                 FeederDashboardBody(
                     feedersState = feedersState,
+                    fallbackSubstationName = substationName,
                     selectedFilter = selectedFilter,
+                    selectedVoltageFilter = selectedVoltageFilter,
+                    selectedSubstationFilter = selectedSubstationFilter,
                     searchQuery = searchQuery,
                     canEditFeeders = false,
                     onFilterChange = onFilterChange,
+                    onVoltageFilterChange = onVoltageFilterChange,
+                    onSubstationFilterChange = onSubstationFilterChange,
                     onSearchChange = onSearchChange,
+                    onClearAllFilters = onClearAllFilters,
                     onAddFirstFeeder = null,
                     feederCard = { feeder ->
-                        ViewerFeederCard(feeder = feeder)
+                        ViewerFeederCard(
+                            feeder = feeder,
+                            fallbackSubstationName = substationName
+                        )
                     }
                 )
             }
@@ -469,6 +527,7 @@ private fun SubstationTopHeader(
     isRefreshing: Boolean,
     onToggleTheme: () -> Unit,
     onOpenSettings: (() -> Unit)?,
+    onOpenDailyReport: (() -> Unit)?,
     onRefresh: (() -> Unit)?,
     onLogout: () -> Unit,
     extraContent: (@Composable () -> Unit)?
@@ -597,20 +656,38 @@ private fun SubstationTopHeader(
                 }
             }
 
-            Column {
-                Text(
-                    text = substationName,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = gridColors.mutedText
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, gridColors.cardBorder),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_gazole_ccc_logo),
+                        contentDescription = stringResource(R.string.cd_app_logo),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = substationName,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = gridColors.mutedText
+                    )
+                }
             }
 
             if (onRefresh != null) {
@@ -649,6 +726,34 @@ private fun SubstationTopHeader(
                 }
             }
 
+            if (onOpenDailyReport != null) {
+                OutlinedButton(
+                    onClick = onOpenDailyReport,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, gridColors.powerOnAccent.copy(alpha = 0.6f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = gridColors.powerOnContainer.copy(alpha = 0.45f),
+                        contentColor = gridColors.powerOnText
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("open_daily_report_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Summarize,
+                        contentDescription = stringResource(R.string.cd_daily_report),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.daily_report_button),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
             extraContent?.invoke()
         }
     }
@@ -657,11 +762,17 @@ private fun SubstationTopHeader(
 @Composable
 private fun FeederDashboardBody(
     feedersState: UiState<List<Feeder>>,
+    fallbackSubstationName: String,
     selectedFilter: FeederFilter,
+    selectedVoltageFilter: VoltageLevelFilter,
+    selectedSubstationFilter: String?,
     searchQuery: String,
     canEditFeeders: Boolean,
     onFilterChange: (FeederFilter) -> Unit,
+    onVoltageFilterChange: (VoltageLevelFilter) -> Unit,
+    onSubstationFilterChange: (String?) -> Unit,
     onSearchChange: (String) -> Unit,
+    onClearAllFilters: () -> Unit,
     onAddFirstFeeder: (() -> Unit)?,
     feederCard: @Composable (Feeder) -> Unit
 ) {
@@ -729,20 +840,54 @@ private fun FeederDashboardBody(
             val allFeeders = feedersState.data
             val onCount = allFeeders.count { it.powerOn }
             val offCount = allFeeders.count { !it.powerOn }
-            val filtered = remember(allFeeders, selectedFilter, searchQuery) {
+            val kv33Count = allFeeders.count { it.detectedVoltageLevel() == VoltageLevelFilter.KV_33 }
+            val kv11Count = allFeeders.count { it.detectedVoltageLevel() == VoltageLevelFilter.KV_11 }
+
+            val availableSubstations = remember(allFeeders, fallbackSubstationName) {
+                val counts = linkedMapOf<String, Int>()
+                allFeeders.forEach { feeder ->
+                    val name = feeder.resolvedSubstation(fallbackSubstationName)
+                    if (name.isNotBlank()) {
+                        counts[name] = (counts[name] ?: 0) + 1
+                    }
+                }
+                counts.entries.map { it.key to it.value }.sortedBy { it.first.lowercase() }
+            }
+
+            val filtered = remember(
+                allFeeders,
+                fallbackSubstationName,
+                selectedFilter,
+                selectedVoltageFilter,
+                selectedSubstationFilter,
+                searchQuery
+            ) {
                 val query = searchQuery.trim()
                 allFeeders.filter { feeder ->
-                    val matchesFilter = when (selectedFilter) {
+                    val resolvedSubstation = feeder.resolvedSubstation(fallbackSubstationName)
+                    val matchesStatus = when (selectedFilter) {
                         FeederFilter.ALL -> true
                         FeederFilter.ON -> feeder.powerOn
                         FeederFilter.OFF -> !feeder.powerOn
                     }
+                    val matchesVoltage = when (selectedVoltageFilter) {
+                        VoltageLevelFilter.ALL -> true
+                        else -> feeder.detectedVoltageLevel() == selectedVoltageFilter
+                    }
+                    val matchesSubstation = selectedSubstationFilter == null ||
+                        resolvedSubstation.equals(selectedSubstationFilter, ignoreCase = true)
+
+                    val statusKeywords = if (feeder.powerOn) "on power available energized" else "off shutdown outage"
                     val matchesSearch = query.isEmpty() ||
                         feeder.name.contains(query, ignoreCase = true) ||
                         feeder.code.contains(query, ignoreCase = true) ||
+                        feeder.voltageTag().contains(query, ignoreCase = true) ||
+                        resolvedSubstation.contains(query, ignoreCase = true) ||
                         feeder.area.contains(query, ignoreCase = true) ||
-                        feeder.outageReason.contains(query, ignoreCase = true)
-                    matchesFilter && matchesSearch
+                        feeder.outageReason.contains(query, ignoreCase = true) ||
+                        statusKeywords.contains(query, ignoreCase = true)
+
+                    matchesStatus && matchesVoltage && matchesSubstation && matchesSearch
                 }
             }
 
@@ -768,12 +913,21 @@ private fun FeederDashboardBody(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         SubstationSummaryPanel(
                             totalCount = allFeeders.size,
+                            filteredCount = filtered.size,
                             onCount = onCount,
                             offCount = offCount,
+                            kv33Count = kv33Count,
+                            kv11Count = kv11Count,
+                            availableSubstations = availableSubstations,
                             selectedFilter = selectedFilter,
+                            selectedVoltageFilter = selectedVoltageFilter,
+                            selectedSubstationFilter = selectedSubstationFilter,
                             searchQuery = searchQuery,
                             onFilterChange = onFilterChange,
-                            onSearchChange = onSearchChange
+                            onVoltageFilterChange = onVoltageFilterChange,
+                            onSubstationFilterChange = onSubstationFilterChange,
+                            onSearchChange = onSearchChange,
+                            onClearAllFilters = onClearAllFilters
                         )
                     }
 
@@ -809,7 +963,7 @@ private fun FeederDashboardBody(
                                     )
                                     Text(
                                         text = when {
-                                            allFeeders.isNotEmpty() -> "Try clearing your search or switching the status filter."
+                                            allFeeders.isNotEmpty() -> "Try clearing your search or adjusting the status, voltage, or substation filters."
                                             canEditFeeders -> stringResource(R.string.no_feeders_operator_hint)
                                             else -> stringResource(R.string.no_feeders_viewer_hint)
                                         },
@@ -817,7 +971,21 @@ private fun FeederDashboardBody(
                                         color = gridColors.mutedText,
                                         textAlign = TextAlign.Center
                                     )
-                                    if (allFeeders.isEmpty() && canEditFeeders && onAddFirstFeeder != null) {
+                                    if (allFeeders.isNotEmpty()) {
+                                        Spacer(Modifier.height(4.dp))
+                                        OutlinedButton(
+                                            onClick = onClearAllFilters,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier
+                                                .height(48.dp)
+                                                .testTag("empty_clear_filters_button")
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.clear_filters_button),
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    } else if (canEditFeeders && onAddFirstFeeder != null) {
                                         Spacer(Modifier.height(4.dp))
                                         Button(
                                             onClick = onAddFirstFeeder,

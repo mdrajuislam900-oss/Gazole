@@ -15,6 +15,7 @@ import com.example.data.PinSecurity
 import com.example.data.SubstationConfig
 import com.example.data.SubstationConstraints
 import com.example.data.UiState
+import com.example.data.VoltageLevelFilter
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +94,12 @@ class GridPulseViewModel(
     private val _selectedFilter = MutableStateFlow(FeederFilter.ALL)
     val selectedFilter: StateFlow<FeederFilter> = _selectedFilter.asStateFlow()
 
+    private val _selectedVoltageFilter = MutableStateFlow(VoltageLevelFilter.ALL)
+    val selectedVoltageFilter: StateFlow<VoltageLevelFilter> = _selectedVoltageFilter.asStateFlow()
+
+    private val _selectedSubstationFilter = MutableStateFlow<String?>(null)
+    val selectedSubstationFilter: StateFlow<String?> = _selectedSubstationFilter.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -123,6 +130,10 @@ class GridPulseViewModel(
         _snackbarMessage.value = null
     }
 
+    fun showSnackbar(message: String) {
+        _snackbarMessage.value = message
+    }
+
     fun clearLoginError() {
         _loginError.value = null
     }
@@ -136,8 +147,23 @@ class GridPulseViewModel(
         _selectedFilter.value = filter
     }
 
+    fun setVoltageFilter(filter: VoltageLevelFilter) {
+        _selectedVoltageFilter.value = filter
+    }
+
+    fun setSubstationFilter(substationName: String?) {
+        _selectedSubstationFilter.value = substationName?.trim()?.ifEmpty { null }
+    }
+
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
+    }
+
+    fun clearAllFilters() {
+        _selectedFilter.value = FeederFilter.ALL
+        _selectedVoltageFilter.value = VoltageLevelFilter.ALL
+        _selectedSubstationFilter.value = null
+        _searchQuery.value = ""
     }
 
     /**
@@ -162,8 +188,7 @@ class GridPulseViewModel(
             )
             if (validAdmin) {
                 _loginError.value = null
-                _selectedFilter.value = FeederFilter.ALL
-                _searchQuery.value = ""
+                clearAllFilters()
                 _adminTab.value = AdminTab.FEEDERS
                 _session.value = LoggedInSession(
                     role = AccessRole.ADMIN,
@@ -200,8 +225,7 @@ class GridPulseViewModel(
         }
 
         _loginError.value = null
-        _selectedFilter.value = FeederFilter.ALL
-        _searchQuery.value = ""
+        clearAllFilters()
         _adminTab.value = AdminTab.FEEDERS
         _session.value = LoggedInSession(
             role = resolvedRole,
@@ -213,8 +237,7 @@ class GridPulseViewModel(
 
     fun logout() {
         _loginError.value = null
-        _selectedFilter.value = FeederFilter.ALL
-        _searchQuery.value = ""
+        clearAllFilters()
         _adminTab.value = AdminTab.FEEDERS
         _session.value = null
     }
@@ -279,6 +302,7 @@ class GridPulseViewModel(
         name: String,
         code: String,
         area: String,
+        substationName: String,
         powerOn: Boolean,
         outageReason: String,
         estimatedRestoration: String,
@@ -297,6 +321,7 @@ class GridPulseViewModel(
                 rawName = name,
                 rawCode = code,
                 rawArea = area,
+                rawSubstationName = substationName,
                 powerOn = powerOn,
                 rawOutageReason = outageReason,
                 rawEstimatedRestoration = estimatedRestoration,
@@ -317,6 +342,7 @@ class GridPulseViewModel(
         name: String,
         code: String,
         area: String,
+        substationName: String,
         onSuccess: () -> Unit
     ) {
         if (!canManageFeeders()) {
@@ -331,6 +357,7 @@ class GridPulseViewModel(
                 rawName = name,
                 rawCode = code,
                 rawArea = area,
+                rawSubstationName = substationName,
                 displayOrder = feeder.displayOrder
             )
             _isMutating.value = false

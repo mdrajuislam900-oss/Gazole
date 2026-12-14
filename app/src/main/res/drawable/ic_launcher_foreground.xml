@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/img_launcher_gridpulse_1797267578300"
+        android:drawable="@drawable/img_gazole_ccc_logo"
         android:gravity="center" />
 </layer-list>

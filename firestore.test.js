@@ -177,10 +177,26 @@ test("Feeders: owner create, list, toggle power, edit details, and delete succee
   await assertSucceeds(
     feederRef.update({
       name: "Babupur Express Feeder",
-      code: "11 kV • F-01A",
+      code: "33 kV • F-01A",
       area: "Babupur Market & Station Rd",
+      substationName: "Gazole 33/11 kV Substation",
       displayOrder: 2,
       updatedAt: new Date(Date.now() - 250),
+    })
+  );
+
+  await assertSucceeds(
+    feedersCol.doc("feeder_with_substation").set({
+      ...buildValidFeederPayload(ALICE_UID),
+      code: "33 kV • INC-01",
+      substationName: "Deotala 33/11 kV Substation",
+    })
+  );
+
+  await assertFails(
+    feedersCol.doc("feeder_bad_substation").set({
+      ...buildValidFeederPayload(ALICE_UID),
+      substationName: "X".repeat(121),
     })
   );
 

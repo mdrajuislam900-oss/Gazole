@@ -162,47 +162,65 @@ fun StrictLoginScreen(
                             }
                         }
 
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
-                                .padding(20.dp)
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Surface(
-                                color = gridColors.adminContainer.copy(alpha = 0.92f),
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, gridColors.adminAccent.copy(alpha = 0.65f))
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.5.dp, Color(0x55FFFFFF)),
+                                shadowElevation = 4.dp,
+                                modifier = Modifier.size(64.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Lock,
-                                        contentDescription = null,
-                                        tint = gridColors.adminText,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = "RESTRICTED ACCESS • RBAC",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = gridColors.adminText
-                                    )
-                                }
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_gazole_ccc_logo),
+                                    contentDescription = stringResource(R.string.cd_app_logo),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = substationName,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = stringResource(R.string.tagline_live_substation),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFCBD5E1)
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Surface(
+                                    color = gridColors.adminContainer.copy(alpha = 0.92f),
+                                    shape = RoundedCornerShape(999.dp),
+                                    border = BorderStroke(1.dp, gridColors.adminAccent.copy(alpha = 0.65f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Lock,
+                                            contentDescription = null,
+                                            tint = gridColors.adminText,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "GAZOLE CCC • RBAC",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = gridColors.adminText
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = substationName,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = stringResource(R.string.tagline_live_substation),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFCBD5E1)
+                                )
+                            }
                         }
                     }
                 }

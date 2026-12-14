@@ -177,40 +177,54 @@ class FeederRepository(
                 if (existingFeeders.isEmpty) {
                     val starterFeeders = listOf(
                         StarterFeeder(
-                            name = "Babupur Feeder",
-                            code = "11 kV • F-01",
-                            area = "Babupur Town & Main Market",
+                            name = "Gazole 33 kV Incoming",
+                            code = "33 kV • INC-01",
+                            area = "Main Grid Incomer & Busbar",
+                            substationName = "Gazole 33/11 kV S/S",
                             powerOn = true,
                             outageReason = "",
                             estimatedRestoration = "",
                             displayOrder = 1L
                         ),
                         StarterFeeder(
-                            name = "Deotala Feeder",
-                            code = "11 kV • F-02",
-                            area = "Deotala East & Industrial Belt",
+                            name = "Babupur Feeder",
+                            code = "11 kV • F-01",
+                            area = "Babupur Town & Main Market",
+                            substationName = "Gazole 33/11 kV S/S",
                             powerOn = true,
                             outageReason = "",
                             estimatedRestoration = "",
                             displayOrder = 2L
                         ),
                         StarterFeeder(
-                            name = "Feeder 1",
-                            code = "11 kV • F-03",
-                            area = "Central Hospital & Civic Zone",
+                            name = "Deotala Feeder",
+                            code = "11 kV • F-02",
+                            area = "Deotala East & Industrial Belt",
+                            substationName = "Deotala 33/11 kV S/S",
                             powerOn = true,
                             outageReason = "",
                             estimatedRestoration = "",
                             displayOrder = 3L
                         ),
                         StarterFeeder(
+                            name = "Feeder 1",
+                            code = "11 kV • F-03",
+                            area = "Central Hospital & Civic Zone",
+                            substationName = "Gazole 33/11 kV S/S",
+                            powerOn = true,
+                            outageReason = "",
+                            estimatedRestoration = "",
+                            displayOrder = 4L
+                        ),
+                        StarterFeeder(
                             name = "Feeder 2",
                             code = "11 kV • F-04",
                             area = "South Rural & Agricultural Line",
+                            substationName = "Deotala 33/11 kV S/S",
                             powerOn = false,
                             outageReason = "Scheduled Maintenance",
                             estimatedRestoration = "Today, 05:00 PM",
-                            displayOrder = 4L
+                            displayOrder = 5L
                         )
                     )
                     val batch = db.batch()
@@ -223,6 +237,7 @@ class FeederRepository(
                                 "name" to starter.name,
                                 "code" to starter.code,
                                 "area" to starter.area,
+                                "substationName" to starter.substationName,
                                 "powerOn" to starter.powerOn,
                                 "outageReason" to starter.outageReason,
                                 "estimatedRestoration" to starter.estimatedRestoration,
@@ -417,6 +432,7 @@ class FeederRepository(
         rawName: String,
         rawCode: String,
         rawArea: String,
+        rawSubstationName: String = "",
         powerOn: Boolean,
         rawOutageReason: String,
         rawEstimatedRestoration: String,
@@ -428,6 +444,7 @@ class FeederRepository(
             val name = rawName.trim()
             val code = rawCode.trim()
             val area = rawArea.trim()
+            val substationName = rawSubstationName.trim()
             val outageReason = if (powerOn) "" else rawOutageReason.trim()
             val estimatedRestoration = if (powerOn) "" else rawEstimatedRestoration.trim()
             val safeOrder = displayOrder.coerceIn(0L, SubstationConstraints.MAX_DISPLAY_ORDER)
@@ -440,6 +457,9 @@ class FeederRepository(
             }
             require(area.length <= SubstationConstraints.MAX_FEEDER_AREA) {
                 "Coverage area must be at most ${SubstationConstraints.MAX_FEEDER_AREA} characters."
+            }
+            require(substationName.length <= SubstationConstraints.MAX_SUBSTATION_NAME) {
+                "Substation name must be at most ${SubstationConstraints.MAX_SUBSTATION_NAME} characters."
             }
             require(outageReason.length <= SubstationConstraints.MAX_OUTAGE_REASON) {
                 "Outage reason must be at most ${SubstationConstraints.MAX_OUTAGE_REASON} characters."
@@ -455,6 +475,7 @@ class FeederRepository(
                 "name" to name,
                 "code" to code,
                 "area" to area,
+                "substationName" to substationName,
                 "powerOn" to powerOn,
                 "outageReason" to outageReason,
                 "estimatedRestoration" to estimatedRestoration,
@@ -516,6 +537,7 @@ class FeederRepository(
         rawName: String,
         rawCode: String,
         rawArea: String,
+        rawSubstationName: String = "",
         displayOrder: Long
     ): Result<Unit> {
         var path = "users/$userId/feeders/$feederId"
@@ -525,6 +547,7 @@ class FeederRepository(
             val name = rawName.trim()
             val code = rawCode.trim()
             val area = rawArea.trim()
+            val substationName = rawSubstationName.trim()
             val safeOrder = displayOrder.coerceIn(0L, SubstationConstraints.MAX_DISPLAY_ORDER)
             require(name.length in SubstationConstraints.MIN_FEEDER_NAME..SubstationConstraints.MAX_FEEDER_NAME) {
                 "Feeder name must be 1–${SubstationConstraints.MAX_FEEDER_NAME} characters."
@@ -535,6 +558,9 @@ class FeederRepository(
             require(area.length <= SubstationConstraints.MAX_FEEDER_AREA) {
                 "Coverage area must be at most ${SubstationConstraints.MAX_FEEDER_AREA} characters."
             }
+            require(substationName.length <= SubstationConstraints.MAX_SUBSTATION_NAME) {
+                "Substation name must be at most ${SubstationConstraints.MAX_SUBSTATION_NAME} characters."
+            }
             val docRef = feedersCollection(uid).document(feederId)
             path = docRef.path
             docRef.update(
@@ -542,6 +568,7 @@ class FeederRepository(
                     "name" to name,
                     "code" to code,
                     "area" to area,
+                    "substationName" to substationName,
                     "displayOrder" to safeOrder,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -576,6 +603,7 @@ class FeederRepository(
         val name: String,
         val code: String,
         val area: String,
+        val substationName: String,
         val powerOn: Boolean,
         val outageReason: String,
         val estimatedRestoration: String,

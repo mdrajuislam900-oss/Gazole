@@ -81,13 +81,41 @@ data class Feeder(
     val name: String = "",
     val code: String = "",
     val area: String = "",
+    val substationName: String = "",
     val powerOn: Boolean = true,
     val outageReason: String = "",
     val estimatedRestoration: String = "",
     val displayOrder: Long = 0L,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
-)
+) {
+    fun resolvedSubstation(fallbackSubstationName: String): String {
+        val clean = substationName.trim()
+        return if (clean.isNotEmpty()) clean else fallbackSubstationName.trim()
+    }
+
+    fun detectedVoltageLevel(): VoltageLevelFilter {
+        val combined = "$code $name"
+        val has33 = VOLTAGE_33_REGEX.containsMatchIn(combined)
+        val has11 = VOLTAGE_11_REGEX.containsMatchIn(combined)
+        return when {
+            has33 && !has11 -> VoltageLevelFilter.KV_33
+            has11 && !has33 -> VoltageLevelFilter.KV_11
+            has33 -> VoltageLevelFilter.KV_33
+            else -> VoltageLevelFilter.KV_11
+        }
+    }
+
+    fun voltageTag(): String = when (detectedVoltageLevel()) {
+        VoltageLevelFilter.KV_33 -> "33 kV"
+        else -> "11 kV"
+    }
+
+    private companion object {
+        val VOLTAGE_33_REGEX = Regex("\\b33\\s*k\\s*v\\b", RegexOption.IGNORE_CASE)
+        val VOLTAGE_11_REGEX = Regex("\\b11\\s*k\\s*v\\b", RegexOption.IGNORE_CASE)
+    }
+}
 
 @Keep
 @IgnoreExtraProperties
@@ -132,6 +160,12 @@ enum class FeederFilter {
     ALL,
     ON,
     OFF
+}
+
+enum class VoltageLevelFilter(val label: String) {
+    ALL("All Voltages"),
+    KV_33("33 kV"),
+    KV_11("11 kV")
 }
 
 sealed interface UiState<out T> {

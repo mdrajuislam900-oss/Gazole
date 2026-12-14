@@ -761,7 +761,7 @@ fun DeleteUserConfirmDialog(
         title = { Text("Delete '${account.loginId}'?") },
         text = {
             Text(
-                text = "User '${account.displayName}' (${account.parsedRole().label}) will immediately lose login access to GridPulse.",
+                text = "User '${account.displayName}' (${account.parsedRole().label}) will immediately lose login access to Gazole CCC.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = gridColors.mutedText
             )

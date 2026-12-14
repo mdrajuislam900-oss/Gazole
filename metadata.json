@@ -1,6 +1,6 @@
 {
-  "name": "GridPulse",
-  "description": "Real-time 33/11 kV electric feeder power status monitor with Operator admin controls and read-only Viewer dashboard.",
+  "name": "Gazole CCC",
+  "description": "Gazole CCC real-time 33/11 kV electric feeder power status monitor with Admin, Operator, and read-only Viewer access.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -113,6 +113,8 @@ private fun AuthenticatedGridPulseFlow(
     val session by viewModel.session.collectAsStateWithLifecycle()
     val adminTab by viewModel.adminTab.collectAsStateWithLifecycle()
     val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
+    val selectedVoltageFilter by viewModel.selectedVoltageFilter.collectAsStateWithLifecycle()
+    val selectedSubstationFilter by viewModel.selectedSubstationFilter.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val isMutating by viewModel.isMutating.collectAsStateWithLifecycle()
@@ -156,6 +158,8 @@ private fun AuthenticatedGridPulseFlow(
                         managedUsersState = managedUsersState,
                         adminTab = adminTab,
                         selectedFilter = selectedFilter,
+                        selectedVoltageFilter = selectedVoltageFilter,
+                        selectedSubstationFilter = selectedSubstationFilter,
                         searchQuery = searchQuery,
                         isBusy = isMutating,
                         isDarkTheme = isDarkTheme,
@@ -163,7 +167,10 @@ private fun AuthenticatedGridPulseFlow(
                         onToggleTheme = onToggleTheme,
                         onSelectAdminTab = viewModel::setAdminTab,
                         onFilterChange = viewModel::setFilter,
+                        onVoltageFilterChange = viewModel::setVoltageFilter,
+                        onSubstationFilterChange = viewModel::setSubstationFilter,
                         onSearchChange = viewModel::setSearchQuery,
+                        onClearAllFilters = viewModel::clearAllFilters,
                         onToggleFeederPower = viewModel::toggleFeederPower,
                         onAddFeeder = viewModel::addFeeder,
                         onUpdateFeederDetails = viewModel::updateFeederDetails,
@@ -172,6 +179,7 @@ private fun AuthenticatedGridPulseFlow(
                         onCreateManagedUser = viewModel::createManagedUser,
                         onUpdateManagedUser = viewModel::updateManagedUser,
                         onDeleteManagedUser = viewModel::deleteManagedUser,
+                        onShowMessage = viewModel::showSnackbar,
                         onLogout = viewModel::logout
                     )
                 }
@@ -182,6 +190,8 @@ private fun AuthenticatedGridPulseFlow(
                         config = config,
                         feedersState = feedersState,
                         selectedFilter = selectedFilter,
+                        selectedVoltageFilter = selectedVoltageFilter,
+                        selectedSubstationFilter = selectedSubstationFilter,
                         searchQuery = searchQuery,
                         isRefreshing = isRefreshing,
                         lastManualRefreshMillis = lastManualRefreshMillis,
@@ -189,7 +199,10 @@ private fun AuthenticatedGridPulseFlow(
                         snackbarHostState = snackbarHostState,
                         onToggleTheme = onToggleTheme,
                         onFilterChange = viewModel::setFilter,
+                        onVoltageFilterChange = viewModel::setVoltageFilter,
+                        onSubstationFilterChange = viewModel::setSubstationFilter,
                         onSearchChange = viewModel::setSearchQuery,
+                        onClearAllFilters = viewModel::clearAllFilters,
                         onRefreshStatus = viewModel::refreshStatus,
                         onLogout = viewModel::logout
                     )

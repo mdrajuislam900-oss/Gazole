@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "GridPulse"
+rootProject.name = "Gazole CCC"
 
 include(":app")

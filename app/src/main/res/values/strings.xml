@@ -1,5 +1,6 @@
 <resources>
-    <string name="app_name">GridPulse</string>
+    <string name="app_name">Gazole CCC</string>
+    <string name="cd_app_logo">Gazole CCC feeder status live monitor logo</string>
     <string name="tagline_live_substation">Real-Time Electric Feeder Power Monitor</string>
     <string name="sign_in_with_google">Sign in with Google</string>
     <string name="sign_in_subtitle">Connect your Google account to sync live feeder status and user accounts securely.</string>
@@ -37,4 +38,19 @@
     <string name="cd_delete_user">Delete user account</string>
     <string name="cd_toggle_password_visibility">Toggle password visibility</string>
     <string name="cd_clear_search">Clear search</string>
+    <string name="daily_report_button">Daily Report</string>
+    <string name="daily_report_title">Daily 33/11 kV Status Report</string>
+    <string name="daily_report_export_hint">Download or share today\'s substation status report:</string>
+    <string name="download_pdf_report">Download PDF Report</string>
+    <string name="download_csv_short">CSV</string>
+    <string name="download_txt_short">TXT</string>
+    <string name="copy_summary_short">Copy</string>
+    <string name="cd_daily_report">Generate and download daily feeder status summary report</string>
+    <string name="cd_close_report">Close daily report dialog</string>
+    <string name="search_feeders_placeholder">Search feeder, 33/11 kV, substation, or area…</string>
+    <string name="filter_voltage_all">All Voltages</string>
+    <string name="filter_substation_all">All Substations</string>
+    <string name="substation_filter_prefix">Substation</string>
+    <string name="clear_filters_button">Clear Filters</string>
+    <string name="cd_filter_substation">Filter feeders by substation name</string>
 </resources>

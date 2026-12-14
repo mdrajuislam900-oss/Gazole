@@ -137,45 +137,63 @@ fun GoogleAuthScreen(
                                     )
                                 )
                         )
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
-                                .padding(20.dp)
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Surface(
-                                color = gridColors.powerOnContainer.copy(alpha = 0.92f),
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, gridColors.powerOnAccent.copy(alpha = 0.6f))
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.5.dp, Color(0x55FFFFFF)),
+                                shadowElevation = 4.dp,
+                                modifier = Modifier.size(68.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Bolt,
-                                        contentDescription = null,
-                                        tint = gridColors.powerOnText,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = "33/11 kV LIVE TELEMETRY",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = gridColors.powerOnText
-                                    )
-                                }
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_gazole_ccc_logo),
+                                    contentDescription = stringResource(R.string.cd_app_logo),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
-                            Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.displaySmall,
-                                color = Color.White
-                            )
-                            Text(
-                                text = stringResource(R.string.tagline_live_substation),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFCBD5E1)
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Surface(
+                                    color = gridColors.powerOnContainer.copy(alpha = 0.92f),
+                                    shape = RoundedCornerShape(999.dp),
+                                    border = BorderStroke(1.dp, gridColors.powerOnAccent.copy(alpha = 0.6f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Bolt,
+                                            contentDescription = null,
+                                            tint = gridColors.powerOnText,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(
+                                            text = "33/11 kV LIVE TELEMETRY",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = gridColors.powerOnText
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = stringResource(R.string.tagline_live_substation),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFCBD5E1)
+                                )
+                            }
                         }
                     }
                 }

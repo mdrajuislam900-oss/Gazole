@@ -181,14 +181,18 @@ fun OutageReasonDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddEditFeederDialog(
     existingFeeder: Feeder?,
+    defaultSubstationName: String,
+    existingSubstationNames: List<String>,
     onDismiss: () -> Unit,
     onSave: (
         name: String,
         code: String,
         area: String,
+        substationName: String,
         powerOn: Boolean,
         outageReason: String,
         estimatedRestoration: String
@@ -200,10 +204,24 @@ fun AddEditFeederDialog(
     var name by remember(existingFeeder?.id) { mutableStateOf(existingFeeder?.name ?: "") }
     var code by remember(existingFeeder?.id) { mutableStateOf(existingFeeder?.code ?: "11 kV") }
     var area by remember(existingFeeder?.id) { mutableStateOf(existingFeeder?.area ?: "") }
+    var substationName by remember(existingFeeder?.id, defaultSubstationName) {
+        mutableStateOf(
+            existingFeeder?.substationName?.ifBlank { defaultSubstationName } ?: defaultSubstationName
+        )
+    }
     var initialPowerOn by remember(existingFeeder?.id) { mutableStateOf(existingFeeder?.powerOn ?: true) }
     var outageReason by remember(existingFeeder?.id) { mutableStateOf(existingFeeder?.outageReason ?: "") }
     var eta by remember(existingFeeder?.id) { mutableStateOf(existingFeeder?.estimatedRestoration ?: "") }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    val selectedVoltage33 = Regex("\\b33\\s*k\\s*v\\b", RegexOption.IGNORE_CASE).containsMatchIn(code)
+
+    fun applyVoltagePrefix(targetVoltage: String) {
+        val stripped = code
+            .replace(Regex("\\b(33|11)\\s*k\\s*v\\b\\s*[•\\-:]?\\s*", RegexOption.IGNORE_CASE), "")
+            .trim()
+        code = if (stripped.isEmpty()) targetVoltage else "$targetVoltage • $stripped"
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -248,19 +266,82 @@ fun AddEditFeederDialog(
                         .testTag("feeder_name_input")
                 )
 
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Voltage Level",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = selectedVoltage33,
+                            onClick = { applyVoltagePrefix("33 kV") },
+                            label = { Text("33 kV", fontWeight = FontWeight.Bold) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = gridColors.operatorContainer,
+                                selectedLabelColor = gridColors.operatorText
+                            ),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("feeder_voltage_33kv_chip")
+                        )
+                        FilterChip(
+                            selected = !selectedVoltage33,
+                            onClick = { applyVoltagePrefix("11 kV") },
+                            label = { Text("11 kV", fontWeight = FontWeight.Bold) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = gridColors.viewerContainer,
+                                selectedLabelColor = gridColors.viewerText
+                            ),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("feeder_voltage_11kv_chip")
+                        )
+                    }
+                }
+
                 OutlinedTextField(
                     value = code,
                     onValueChange = {
                         if (it.length <= SubstationConstraints.MAX_FEEDER_CODE) code = it
                     },
                     label = { Text("Feeder Code / Voltage") },
-                    placeholder = { Text("e.g., 11 kV • F-05") },
+                    placeholder = { Text("e.g., 11 kV • F-05 or 33 kV • INC-02") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("feeder_code_input")
                 )
+
+                OutlinedTextField(
+                    value = substationName,
+                    onValueChange = {
+                        if (it.length <= SubstationConstraints.MAX_SUBSTATION_NAME) substationName = it
+                    },
+                    label = { Text("Substation Name") },
+                    placeholder = { Text("e.g., Gazole 33/11 kV S/S") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("feeder_substation_input")
+                )
+
+                if (existingSubstationNames.size > 1) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        existingSubstationNames.take(5).forEach { suggestion ->
+                            FilterChip(
+                                selected = substationName.trim().equals(suggestion, ignoreCase = true),
+                                onClick = { substationName = suggestion },
+                                label = { Text(suggestion, style = MaterialTheme.typography.bodySmall) }
+                            )
+                        }
+                    }
+                }
 
                 OutlinedTextField(
                     value = area,
@@ -364,7 +445,15 @@ fun AddEditFeederDialog(
                     if (trimmedName.isEmpty()) {
                         validationError = "Please enter a feeder name."
                     } else {
-                        onSave(trimmedName, code.trim(), area.trim(), initialPowerOn, outageReason.trim(), eta.trim())
+                        onSave(
+                            trimmedName,
+                            code.trim(),
+                            area.trim(),
+                            substationName.trim(),
+                            initialPowerOn,
+                            outageReason.trim(),
+                            eta.trim()
+                        )
                     }
                 },
                 colors = ButtonDefaults.buttonColors(

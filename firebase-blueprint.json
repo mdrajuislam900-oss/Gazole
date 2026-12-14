@@ -72,6 +72,10 @@
           "type": "string",
           "description": "Coverage area or locality served by this feeder (0 to 100 characters)."
         },
+        "substationName": {
+          "type": "string",
+          "description": "Optional substation name assigned to this feeder for multi-substation filtering (0 to 120 characters)."
+        },
         "powerOn": {
           "type": "boolean",
           "description": "True when power is ON (available), false when power is OFF (shutdown/outage)."
