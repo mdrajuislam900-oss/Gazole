@@ -28,7 +28,6 @@ import com.example.data.AccessRole
 import com.example.data.FeederRepository
 import com.example.data.UiState
 import com.example.ui.screens.AdminAndOperatorDashboardScreen
-import com.example.ui.screens.GoogleAuthScreen
 import com.example.ui.screens.StrictLoginScreen
 import com.example.ui.screens.ViewerDashboardScreen
 import com.example.ui.theme.GridPulseTheme
@@ -60,6 +59,13 @@ private fun GridPulseRootApp(
 ) {
     val auth = Firebase.auth
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+
+    LaunchedEffect(currentUser) {
+        if (currentUser == null) {
+            auth.signInAnonymously()
+        }
+    }
+
     val effectiveUserId = currentUser?.uid ?: "local_operator"
     val effectiveEmail = currentUser?.email ?: "gazole@ccc.local"
 
@@ -224,3 +230,5 @@ private fun AuthenticatedGridPulseFlow(
         }
     }
 }
+
+                
