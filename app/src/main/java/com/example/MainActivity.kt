@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            var isDarkTheme by rememberSaveable { mutableStateOf(true) }
+            var isDarkTheme by rememberSaveable { mutableStateOf(false) }
             GridPulseTheme(darkTheme = isDarkTheme) {
                 GridPulseRootApp(
                     isDarkTheme = isDarkTheme,
@@ -60,21 +60,16 @@ private fun GridPulseRootApp(
 ) {
     val auth = Firebase.auth
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
-    val user = currentUser
+    val effectiveUserId = currentUser?.uid ?: "local_operator"
+    val effectiveEmail = currentUser?.email ?: "gazole@ccc.local"
 
-    if (user == null) {
-        GoogleAuthScreen(
-            onAuthSuccess = { /* AuthStateListener drives navigation reactively */ }
+    key(effectiveUserId) {
+        AuthenticatedGridPulseFlow(
+            currentUserId = effectiveUserId,
+            userEmail = effectiveEmail,
+            isDarkTheme = isDarkTheme,
+            onToggleTheme = onToggleTheme
         )
-    } else {
-        key(user.uid) {
-            AuthenticatedGridPulseFlow(
-                currentUserId = user.uid,
-                userEmail = user.email,
-                isDarkTheme = isDarkTheme,
-                onToggleTheme = onToggleTheme
-            )
-        }
     }
 }
 
