@@ -393,8 +393,8 @@ fun StrictLoginScreen(
                                 )
                                 .testTag("login_password_input")
                         )                        
-                        AnimatedVisibility
-                        (visible = loginError != null) {
+                        AnimatedVisibility(visible = loginError != null) {
+
                             Surface(
                                 color = gridColors.powerOffContainer,
                                 shape = RoundedCornerShape(12.dp),
