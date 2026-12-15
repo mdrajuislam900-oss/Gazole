@@ -66,12 +66,12 @@ private fun GridPulseRootApp(
         }
     }
 
-    val effectiveUserId = currentUser?.uid ?: "local_operator"
+    val sharedWorkspaceId = "gazole_ccc_shared"
     val effectiveEmail = currentUser?.email ?: "gazole@ccc.local"
 
-    key(effectiveUserId) {
+    key(sharedWorkspaceId) {
         AuthenticatedGridPulseFlow(
-            currentUserId = effectiveUserId,
+            currentUserId = sharedWorkspaceId,
             userEmail = effectiveEmail,
             isDarkTheme = isDarkTheme,
             onToggleTheme = onToggleTheme
@@ -230,5 +230,3 @@ private fun AuthenticatedGridPulseFlow(
         }
     }
 }
-
-                
