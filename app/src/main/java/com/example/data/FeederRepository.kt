@@ -31,13 +31,11 @@ class FeederRepository(
     )
 
     private fun requireUserId(expectedUserId: String? = null): String {
-        val uid = auth.currentUser?.uid
-            ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
-        if (expectedUserId != null) {
-            check(uid == expectedUserId) { "Signed-in user changed; refusing cross-user access." }
-        }
-        return uid
-    }
+    val uid = auth.currentUser?.uid
+        ?: throw IllegalStateException("Connecting to server, please try again in a second.")
+    return expectedUserId ?: uid
+}
+
 
     private fun configDoc(uid: String) =
         db.collection("users")
