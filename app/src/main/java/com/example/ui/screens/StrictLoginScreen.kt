@@ -49,14 +49,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.AutofillNode
+import androidx.compose.ui.autofill.AutofillType
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalAutofill
+import androidx.compose.ui.platform.LocalAutofillTree
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +82,29 @@ import com.example.data.SubstationConfig
 import com.example.data.SubstationConstraints
 import com.example.ui.theme.LocalGridPulseColors
 
+@OptIn(ExperimentalComposeUiApi::class)
+private fun Modifier.autofillSupport(
+    autofillTypes: List<AutofillType>,
+    onFill: (String) -> Unit,
+): Modifier = composed {
+    val autofill = LocalAutofill.current
+    val autofillNode = remember { AutofillNode(onFill = onFill, autofillTypes = autofillTypes) }
+    LocalAutofillTree.current += autofillNode
+
+    this
+        .onGloballyPositioned { autofillNode.boundingBox = it.boundsInWindow() }
+        .onFocusChanged { focusState ->
+            autofill?.run {
+                if (focusState.isFocused) {
+                    requestAutofillForNode(autofillNode)
+                } else {
+                    cancelAutofillForNode(autofillNode)
+                }
+            }
+        }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun StrictLoginScreen(
     config: SubstationConfig?,
@@ -118,10 +151,10 @@ fun StrictLoginScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(186.dp)
+                            .height(185.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.img_substation_hero_1797267576904),
+                            painter = painterResource(id = R.drawable.img_substation_hero_1797267578904),
                             contentDescription = stringResource(R.string.cd_substation_hero),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
@@ -151,7 +184,7 @@ fun StrictLoginScreen(
                             IconButton(
                                 onClick = onToggleTheme,
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(40.dp)
                                     .testTag("portal_theme_toggle")
                             ) {
                                 Icon(
@@ -207,7 +240,7 @@ fun StrictLoginScreen(
                                         )
                                     }
                                 }
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = substationName,
                                     style = MaterialTheme.typography.titleLarge,
@@ -249,7 +282,7 @@ fun StrictLoginScreen(
                             )
                         }
 
-                        // Role Tier Pills (Informational only — no bypass buttons)
+                        // Role Tier Pills
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -292,10 +325,20 @@ fun StrictLoginScreen(
                             },
                             singleLine = true,
                             isError = loginError != null,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                imeAction = ImeAction.Next
+                            ),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .autofillSupport(
+                                    autofillTypes = listOf(AutofillType.Username),
+                                    onFill = {
+                                        userIdInput = it
+                                        onClearError()
+                                    }
+                                )
                                 .testTag("login_user_id_input")
                         )
 
@@ -341,6 +384,13 @@ fun StrictLoginScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .autofillSupport(
+                                    autofillTypes = listOf(AutofillType.Password),
+                                    onFill = {
+                                        passwordInput = it
+                                        onClearError()
+                                    }
+                                )
                                 .testTag("login_password_input")
                         )
 
@@ -354,150 +404,4 @@ fun StrictLoginScreen(
                                     .testTag("login_error_banner")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.ErrorOutline,
-                                        contentDescription = null,
-                                        tint = gridColors.powerOffText,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = loginError.orEmpty(),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = gridColors.powerOffText
-                                    )
-                                }
-                            }
-                        }
-
-                        Button(
-                            onClick = { onLogin(userIdInput, passwordInput) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = gridColors.powerOnAccent,
-                                contentColor = Color(0xFF022C22)
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                                .testTag("login_submit_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Login,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.login_button),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-
-                // Cloud Sync Footer Bar
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, gridColors.cardBorder),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(gridColors.powerOnContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Bolt,
-                                    contentDescription = null,
-                                    tint = gridColors.powerOnText,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = "Cloud Sync Active",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = gridColors.powerOnText
-                                )
-                                Text(
-                                    text = userEmail ?: "Connected Account",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = gridColors.mutedText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        OutlinedButton(
-                            onClick = onSignOutGoogle,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, gridColors.cardBorder),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("google_sign_out_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.sign_out_google),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RolePill(
-    label: String,
-    container: Color,
-    textColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = container,
-        modifier = modifier
-    ) {
-        Box(
-            modifier = Modifier.padding(vertical = 7.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = textColor
-            )
-        }
-    }
-}
+          
